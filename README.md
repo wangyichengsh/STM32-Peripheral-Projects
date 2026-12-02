@@ -34,6 +34,8 @@ i2cdetect -y 1                 # device appears at 0x50
 i2ctransfer -y 1 r4@0x50       # read X_lo X_hi Y_lo Y_hi
 ```
 
+![demo](docs/demo.gif)
+
 ## usb-hid-keyboard: USB HID keyboard
 
 The STM32 enumerates as a **USB HID keyboard** (it is detected as a keyboard with no driver install).
