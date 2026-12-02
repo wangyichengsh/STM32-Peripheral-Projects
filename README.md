@@ -7,7 +7,7 @@ All projects run without an RTOS, using interrupts, DMA and the HAL callbacks.
 | Project | Interface / peripheral | What it does | Tested against |
 |---|---|---|---|
 | [`joystick`](joystick) | ADC (2 channels) + DMA, **I2C slave**, UART | Reads a joystick's X/Y analog signals and serves them to a Raspberry Pi over I2C | Raspberry Pi (I2C master) |
-| [`badusb`](badusb) | **USB full-speed device, HID keyboard class** | Enumerates as a USB keyboard and types a scripted key sequence | Windows PC |
+| [`usb-hid-keyboard`](usb-hid-keyboard) | **USB full-speed device, HID keyboard class** | Enumerates as a USB keyboard and types a scripted key sequence | Windows PC |
 | [`fakeShell`](fakeShell) | **UART** with receive interrupts, low-power sleep | A serial "shell" that echoes input and answers each line, sleeping between characters | PC serial terminal |
 | [`pwm`](pwm) | **Timers**: PWM output + PWM input capture | Generates a 1 kHz PWM signal and measures its period and pulse width with a second timer | Loopback wire |
 | [`rtctest`](rtctest) | **RTC** on the 32.768 kHz LSE, backup registers | Keeps Unix time across resets and prints the date and time over UART | PC serial terminal |
@@ -34,7 +34,7 @@ i2cdetect -y 1                 # device appears at 0x50
 i2ctransfer -y 1 r4@0x50       # read X_lo X_hi Y_lo Y_hi
 ```
 
-## badusb: USB HID keyboard
+## usb-hid-keyboard: USB HID keyboard
 
 The STM32 enumerates as a **USB HID keyboard** (it is detected as a keyboard with no driver install).
 
