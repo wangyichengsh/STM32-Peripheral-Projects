@@ -6,8 +6,8 @@ All projects run without an RTOS, using interrupts, DMA and the HAL callbacks.
 
 | Project | Interface / peripheral | What it does | Tested against |
 |---|---|---|---|
-| [`joystick`](joystick) | ADC (2 channels) + DMA, **I2C slave**, UART | Reads a joystick's X/Y analog signals and serves them to a Raspberry Pi over I2C | Raspberry Pi (I2C master) |
-| [`usb-hid-keyboard`](usb-hid-keyboard) | **USB full-speed device, HID keyboard class** | Enumerates as a USB keyboard and types a scripted key sequence | Windows PC |
+| [`joystick`](joystick) | ADC (2 channels) + DMA, **I2C slave**, UART | Reads a joystick's X/Y analog signals and serves them to a Raspberry Pi over I2C | Raspberry Pi running my [Linux input driver](https://github.com/wangyichengsh/raspberry_driver/tree/main/joystick) |
+| [`badusb`](badusb) | **USB full-speed device, HID keyboard class** | Enumerates as a USB keyboard and types a scripted key sequence | Windows PC |
 | [`fakeShell`](fakeShell) | **UART** with receive interrupts, low-power sleep | A serial "shell" that echoes input and answers each line, sleeping between characters | PC serial terminal |
 | [`pwm`](pwm) | **Timers**: PWM output + PWM input capture | Generates a 1 kHz PWM signal and measures its period and pulse width with a second timer | Loopback wire |
 | [`rtctest`](rtctest) | **RTC** on the 32.768 kHz LSE, backup registers | Keeps Unix time across resets and prints the date and time over UART | PC serial terminal |
@@ -20,6 +20,12 @@ Common setup: 8 MHz HSE × 9 PLL → 72 MHz system clock; USART1 on PA9 (TX) / P
 
 A two-axis analog joystick feeds the STM32, which acts as an I2C peripheral so a Raspberry Pi (which has no ADC) can read the stick position.
 
+This is the device side of a two-part project. The host side is a **Linux kernel input driver** for the Raspberry Pi ([`raspberry_driver/joystick`](https://github.com/wangyichengsh/raspberry_driver/tree/main/joystick)) that polls this device over I2C and exposes the stick as `/dev/input/eventX`:
+
+```
+Joystick ──analog──► STM32F103 (ADC + DMA) ──I2C @ 0x50──► Raspberry Pi 4B kernel driver ──► /dev/input/eventX
+```
+
 - **ADC:** ADC1 scans channels 3 and 4 (PA3 = X, PA4 = Y) in continuous mode, with **circular DMA** writing into `adc_value[2]`. The conversion-complete callback packs both 12-bit readings into a 4-byte little-endian buffer.
 - **I2C slave:** I2C1 on PB6 (SCL) / PB7 (SDA) at 100 kHz, 7-bit address **0x50**, running in interrupt-driven *listen* mode.
   - A plain 4-byte read returns `[X_lo, X_hi, Y_lo, Y_hi]`.
@@ -27,7 +33,7 @@ A two-axis analog joystick feeds the STM32, which acts as an I2C peripheral so a
   - The listen-complete and error callbacks re-arm listen mode, so the bus recovers after a NACK or error.
 - **Heartbeat:** PC13 LED toggles every 500 ms; UART prints debug output.
 
-**Test from the Raspberry Pi:**
+**Test from the Raspberry Pi** (raw I2C, without the driver):
 
 ```bash
 i2cdetect -y 1                 # device appears at 0x50
